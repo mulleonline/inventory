@@ -178,7 +178,7 @@
     <!-- 재고 -->
     <div id="tab-stock">
       <div class="toolbar">
-        <input id="search" type="search" placeholder="품목 검색">
+        <input id="search" type="search" placeholder="품목명·메모·거래처 검색">
         <select id="sort" style="width:auto">
           <option value="low">부족 먼저</option>
           <option value="name">이름순</option>
@@ -439,7 +439,7 @@
     const q = $('#search').value.trim().toLowerCase();
     let list = S.items.filter(i =>
       (S.cat === '전체' || (i.category || '미분류') === S.cat) &&
-      (!q || (i.name + ' ' + i.category + ' ' + i.supplier).toLowerCase().includes(q)));
+      (!q || (i.name + ' ' + i.category + ' ' + i.supplier + ' ' + i.memo).toLowerCase().includes(q)));
 
     const by = $('#sort').value;
     const ko = (a, b) => a.localeCompare(b, 'ko');
@@ -465,6 +465,7 @@
         <div>
           <div class="name">${esc(i.name)}${isLow(i) ? '<span class="tag-low">부족</span>' : ''}</div>
           <div class="meta">${esc(i.category || '미분류')} · 최소 ${fmt(i.min)}${i.target !== '' ? ' · 적정 ' + fmt(i.target) : ''}${i.supplier ? ' · ' + esc(i.supplier) : ''}</div>
+          ${i.memo ? `<div class="meta" style="margin-top:2px">📝 ${esc(i.memo)}</div>` : ''}
         </div>
         <div class="qty"><b>${fmt(i.qty)}</b><span>${esc(i.unit)}</span></div>
         <div class="actions">
