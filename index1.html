@@ -63,9 +63,9 @@
   .item .qty span{font-size:13px;color:var(--sub);margin-left:3px}
   .item.low .qty b{color:var(--warn)}
   .tag-low{display:inline-block;font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-soft);padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:2px}
-  .actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px}
+  .actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
   .actions button{padding:10px 0;border-radius:9px;font-weight:600;font-size:14px;background:var(--bg)}
-  .actions .a-in{color:var(--in)} .actions .a-out{color:var(--out)} .actions .a-count{color:var(--accent)}
+  .actions .a-io{color:var(--in)} .actions .a-set{color:var(--accent)}
   .actions .a-edit{padding:10px 14px;color:var(--sub)}
 
   .empty{text-align:center;color:var(--sub);padding:50px 10px;font-size:15px;line-height:1.6}
@@ -96,7 +96,7 @@
   .log .t{font-size:12px;color:var(--sub);grid-column:1/-1}
   .pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;align-self:center}
   .p-입고{background:#e4eef8;color:var(--in)} .p-출고{background:#f6ebdf;color:var(--out)}
-  .p-실사{background:var(--accent-soft);color:var(--accent)} .p-등록,.p-삭제{background:#eee;color:#666}
+  .p-수량변경,.p-실사{background:var(--accent-soft);color:var(--accent)} .p-등록,.p-삭제{background:#eee;color:#666}
   .log .d{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
   .log .m{grid-column:2/-1;font-size:12px;color:var(--sub)}
 
@@ -120,6 +120,16 @@
   .modal-foot .btn{flex:1}
   .btn-plain{background:var(--bg);color:var(--sub)}
 
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+  .sec h4{margin:0 0 4px;font-size:15px}
+  .sec .hint{margin:6px 0 0}
+  .full{width:100%;margin-top:14px}
+  .store-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .store-row:last-of-type{border-bottom:0}
+  .store-row .nm{flex:1;font-weight:600}
+  .store-row .now{font-size:12px;color:var(--accent);background:var(--accent-soft);padding:3px 8px;border-radius:6px}
+  .seg{display:flex;justify-content:center;gap:6px;margin-top:10px}
+  .io-in{color:var(--in)} .io-out{color:var(--out)}
   .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;z-index:30;max-width:90vw;text-align:center}
   .loading{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:40;animation:load 1.2s ease-in-out infinite}
   @keyframes load{0%{width:0;left:0}50%{width:60%;left:20%}100%{width:0;left:100%}}
@@ -146,6 +156,7 @@
     <input id="lCode" name="code" type="password" inputmode="numeric" autocomplete="current-password" required>
     <button class="btn btn-primary" id="loginBtn" type="submit">로그인</button>
     <div class="err" id="loginErr"></div>
+    <button type="button" class="btn btn-plain hidden" id="backBtn" style="width:100%">← 돌아가기</button>
   </form>
 </section>
 
@@ -154,12 +165,12 @@
     <div class="top">
       <h2 id="storeName"></h2>
       <button class="icon-btn" id="refreshBtn" title="새로고침">새로고침</button>
-      <button class="icon-btn" id="logoutBtn">로그아웃</button>
     </div>
     <nav>
       <button data-tab="stock" class="on">재고</button>
       <button data-tab="order">발주<span id="orderBadge" class="badge hidden"></span></button>
       <button data-tab="logs">기록</button>
+      <button data-tab="account">계정</button>
     </nav>
   </header>
 
@@ -205,6 +216,33 @@
       <div id="logStat"></div>
       <div class="list" id="logList"></div>
     </div>
+    <!-- 계정 -->
+    <div id="tab-account" class="hidden">
+      <div class="sec">
+        <h4>매장 전환</h4>
+        <p class="hint">이 기기에서 로그인한 매장이에요. 누르면 바로 바뀌어요.</p>
+        <div id="accStores" style="margin-top:6px"></div>
+        <button class="btn btn-ghost full" id="accOther">다른 매장 로그인 · 새 매장 만들기</button>
+      </div>
+      <div class="sec">
+        <h4>매장이름 변경</h4>
+        <p class="hint">품목과 기록은 그대로 옮겨져요.</p>
+        <label>새 매장이름</label><input id="rnName" maxlength="30">
+        <label>코드번호</label><input id="rnCode" type="password" inputmode="numeric">
+        <button class="btn btn-ghost full" id="rnSave">이름 변경</button>
+      </div>
+      <div class="sec">
+        <h4>코드번호 변경</h4>
+        <p class="hint">바꾸면 이 매장에 로그인한 다른 기기는 로그아웃돼요. 함께 쓰는 사람에게 새 코드번호를 알려 주세요.</p>
+        <label>현재 코드번호</label><input id="ccOld" type="password" inputmode="numeric">
+        <div class="row2">
+          <div><label>새 코드번호</label><input id="ccNew" type="password" inputmode="numeric" placeholder="4~20자"></div>
+          <div><label>새 코드번호 확인</label><input id="ccNew2" type="password" inputmode="numeric"></div>
+        </div>
+        <button class="btn btn-ghost full" id="ccSave">코드번호 변경</button>
+      </div>
+      <button class="btn btn-danger full" id="accLogout">이 매장에서 로그아웃</button>
+    </div>
   </main>
 
   <button class="fab" id="addBtn">+ 품목 추가</button>
@@ -226,14 +264,22 @@
   };
 
   const S = {
-    token: store.get('inv_token'),
-    store: store.get('inv_store'),
+    token: null,
+    store: store.get('inv_current'),
     items: [],
     cat: '전체',
     tab: 'stock',
     orderEdit: {},   // id -> 수정한 발주수량
     orderOff: {},    // id -> 제외
   };
+
+  /* 이 기기에서 로그인한 매장들: { 매장이름: 토큰 } */
+  const sessions = {
+    all() { try { return JSON.parse(store.get('inv_sessions') || '{}'); } catch (e) { return {}; } },
+    set(name, token) { const m = this.all(); m[name] = token; store.set('inv_sessions', JSON.stringify(m)); },
+    del(name) { const m = this.all(); delete m[name]; store.set('inv_sessions', JSON.stringify(m)); },
+  };
+  S.token = S.store ? sessions.all()[S.store] || null : null;
 
   /* ---------- API ---------- */
   let pending = 0;
@@ -285,12 +331,30 @@
   });
 
   function loggedIn(r) {
-    S.token = r.token; S.store = r.store;
-    store.set('inv_token', r.token); store.set('inv_store', r.store); store.set('inv_last_store', r.store);
+    sessions.set(r.store, r.token);
     $('#lCode').value = '';
     $('#loginErr').textContent = '';
+    switchStore(r.store);
+  }
+
+  function switchStore(name) {
+    S.store = name; S.token = sessions.all()[name] || null;
+    store.set('inv_current', name); store.set('inv_last_store', name);
+    S.items = []; S.cat = '전체'; S.orderEdit = {}; S.orderOff = {};
+    $('#logList').dataset.loaded = ''; $('#logList').innerHTML = ''; $('#logStat').innerHTML = '';
+    $('#search').value = '';
+    selectTab('stock');
     enterApp();
   }
+
+  function showLogin(prefill) {
+    $('#app').classList.add('hidden');
+    $('#login').classList.remove('hidden');
+    $('#lStore').value = prefill ?? '';
+    $('#lCode').value = '';
+    $('#backBtn').classList.toggle('hidden', !S.token);
+  }
+  $('#backBtn').onclick = () => { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#loginErr').textContent = ''; };
 
   function openRegisterModal(name, code) {
     const m = openModal(`
@@ -322,19 +386,19 @@
 
   function logout(expired) {
     if (!expired && S.token) api('logout').catch(() => {});
+    const name = S.store;
+    if (name) sessions.del(name);
     S.token = null; S.items = [];
-    store.del('inv_token'); store.del('inv_store');
-    $('#app').classList.add('hidden');
-    $('#login').classList.remove('hidden');
-    $('#lStore').value = store.get('inv_last_store') || '';
-    if (expired) $('#loginErr').textContent = '로그인이 만료됐어요. 다시 로그인해 주세요.';
+    store.del('inv_current');
+    showLogin(expired ? name : (store.get('inv_last_store') || ''));
+    if (expired) $('#loginErr').textContent = '로그인이 만료됐어요. 코드번호를 다시 입력해 주세요.';
   }
-  $('#logoutBtn').onclick = () => logout(false);
 
   async function enterApp() {
     $('#login').classList.add('hidden');
     $('#app').classList.remove('hidden');
     $('#storeName').textContent = S.store;
+    renderAccount();
     await loadItems();
   }
 
@@ -348,13 +412,15 @@
   $('#refreshBtn').onclick = () => { loadItems(); if (S.tab === 'logs') loadLogs(); };
 
   /* ---------- 탭 ---------- */
-  $$('nav button').forEach(b => b.onclick = () => {
-    S.tab = b.dataset.tab;
-    $$('nav button').forEach(x => x.classList.toggle('on', x === b));
-    ['stock','order','logs'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== S.tab));
-    $('#addBtn').classList.toggle('hidden', S.tab !== 'stock');
-    if (S.tab === 'logs' && !$('#logList').dataset.loaded) loadLogs();
-  });
+  function selectTab(tab) {
+    S.tab = tab;
+    $$('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
+    ['stock','order','logs','account'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== tab));
+    $('#addBtn').classList.toggle('hidden', tab !== 'stock');
+    if (tab === 'logs' && !$('#logList').dataset.loaded) loadLogs();
+    if (tab === 'account') renderAccount();
+  }
+  $$('nav button').forEach(b => b.onclick = () => selectTab(b.dataset.tab));
 
   const isLow = i => i.min > 0 && i.qty <= i.min;
 
@@ -402,9 +468,8 @@
         </div>
         <div class="qty"><b>${fmt(i.qty)}</b><span>${esc(i.unit)}</span></div>
         <div class="actions">
-          <button class="a-in" data-act="입고">입고</button>
-          <button class="a-out" data-act="출고">출고</button>
-          <button class="a-count" data-act="실사">실사</button>
+          <button class="a-io" data-act="io">입출고</button>
+          <button class="a-set" data-act="set">수량변경</button>
           <button class="a-edit" data-act="edit" aria-label="수정">수정</button>
         </div>
       </div>`).join('');
@@ -436,52 +501,121 @@
     renderAll();
   }
 
-  /* ---------- 입고/출고/실사 ---------- */
-  function openMoveModal(item, type) {
-    const label = { '입고': '입고할 수량', '출고': '사용·출고할 수량', '실사': '실제로 센 수량' }[type];
+  /* ---------- 입출고 / 수량변경 ---------- */
+  function openMoveModal(item, mode) {
+    const io = mode === 'io';
     const m = openModal(`
-      <h3>${type} · ${esc(item.name)}</h3>
+      <h3>${io ? '입출고' : '수량변경'} · ${esc(item.name)}</h3>
       <div class="cur">현재 ${fmt(item.qty)} ${esc(item.unit)}</div>
-      <label>${label}</label>
+      <label>${io ? '+ 는 입고, − 는 출고' : '바꿀 수량 (지금 실제로 있는 수량)'}</label>
       <div class="stepper">
-        <button type="button" data-step="-1">−</button>
-        <input id="mQty" type="number" inputmode="decimal" min="0" step="any" value="${type === '실사' ? item.qty : 1}">
-        <button type="button" data-step="1">+</button>
+        <button type="button" data-add="-1">−</button>
+        <input id="mQty" type="text" inputmode="decimal" autocomplete="off" value="${io ? 0 : fmt(item.qty).replace(/,/g, '')}">
+        <button type="button" data-add="1">+</button>
       </div>
-      ${type !== '실사' ? `<div class="quick"><button data-add="5">+5</button><button data-add="10">+10</button><button data-add="24">+24</button></div>` : ''}
+      ${io ? `<div class="quick"><button data-add="-10">−10</button><button data-add="-5">−5</button><button data-sign>± 부호</button><button data-add="5">+5</button><button data-add="10">+10</button></div>` : ''}
       <div class="preview" id="mPrev"></div>
       <label>메모 (선택)</label>
-      <input id="mMemo" placeholder="${type === '입고' ? '예: 거래처 납품' : type === '출고' ? '예: 영업 사용, 파손' : '예: 월말 실사'}">
+      <input id="mMemo" placeholder="${io ? '예: 거래처 납품, 영업 사용, 파손' : '예: 월말 재고 확인'}">
       <div class="modal-foot">
         <button class="btn btn-plain" data-close>취소</button>
-        <button class="btn btn-primary" id="mSave" style="margin:0">${type} 저장</button>
+        <button class="btn btn-primary" id="mSave" style="margin:0"></button>
       </div>`);
-    const inp = m.querySelector('#mQty');
+    const inp = m.querySelector('#mQty'), saveBtn = m.querySelector('#mSave');
+    const val = () => { const v = Number(String(inp.value).replace(/[^\d.\-]/g, '')); return isFinite(v) ? v : NaN; };
     const prev = () => {
-      const q = Number(inp.value) || 0;
-      const next = type === '입고' ? item.qty + q : type === '출고' ? item.qty - q : q;
-      m.querySelector('#mPrev').innerHTML = `변경 후 <b style="${next < 0 ? 'color:var(--warn)' : ''}">${fmt(next)} ${esc(item.unit)}</b>` +
-        (type === '실사' ? ` <span>(${next - item.qty >= 0 ? '+' : ''}${fmt(next - item.qty)})</span>` : '');
+      const q = val(), pv = m.querySelector('#mPrev');
+      if (isNaN(q)) { pv.textContent = '숫자를 입력해 주세요.'; saveBtn.disabled = true; return; }
+      saveBtn.disabled = false;
+      if (io) {
+        const next = item.qty + q;
+        pv.innerHTML = q === 0 ? '수량을 + 또는 − 로 입력하세요.' :
+          `<span class="${q > 0 ? 'io-in' : 'io-out'}" style="font-weight:700">${q > 0 ? '입고 +' : '출고 −'}${fmt(Math.abs(q))}</span> → 변경 후 <b style="${next < 0 ? 'color:var(--warn)' : ''}">${fmt(next)} ${esc(item.unit)}</b>`;
+        saveBtn.textContent = q > 0 ? '입고 저장' : q < 0 ? '출고 저장' : '저장';
+      } else {
+        const d = q - item.qty;
+        pv.innerHTML = `변경 후 <b>${fmt(q)} ${esc(item.unit)}</b> <span>(${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))})</span>`;
+        saveBtn.textContent = '수량 저장';
+      }
     };
-    m.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { inp.value = Math.max(0, (Number(inp.value) || 0) + Number(b.dataset.step)); prev(); });
-    m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { inp.value = (Number(inp.value) || 0) + Number(b.dataset.add); prev(); });
+    m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+      let v = (isNaN(val()) ? 0 : val()) + Number(b.dataset.add);
+      if (!io) v = Math.max(0, v);
+      inp.value = Math.round(v * 1000) / 1000; prev();
+    });
+    const sign = m.querySelector('[data-sign]');
+    if (sign) sign.onclick = () => { if (!isNaN(val())) { inp.value = -val() || 0; prev(); } };
     inp.addEventListener('input', prev); prev();
     setTimeout(() => { inp.focus(); inp.select(); }, 50);
 
     const save = async () => {
-      const q = Number(inp.value);
-      if (!isFinite(q) || q < 0 || (type !== '실사' && q === 0)) return toast('수량을 확인해 주세요.');
-      if (type === '출고' && q > item.qty) return toast(`현재 재고(${fmt(item.qty)})보다 많이 출고할 수 없어요.`);
-      const btn = m.querySelector('#mSave'); btn.disabled = true;
+      const q = val();
+      let type, qty;
+      if (io) {
+        if (isNaN(q) || q === 0) return toast('수량을 입력해 주세요.');
+        if (q < 0 && -q > item.qty) return toast(`현재 재고(${fmt(item.qty)})보다 많이 출고할 수 없어요.`);
+        type = q > 0 ? '입고' : '출고'; qty = Math.abs(q);
+      } else {
+        if (isNaN(q) || q < 0) return toast('0 이상의 수량을 입력해 주세요.');
+        if (q === item.qty) return closeModal();
+        type = '수량변경'; qty = q;
+      }
+      saveBtn.disabled = true;
       try {
-        const r = await api('move', { id: item.id, type, qty: q, memo: m.querySelector('#mMemo').value });
+        const r = await api('move', { id: item.id, type, qty, memo: m.querySelector('#mMemo').value });
         replaceItem(r.item); closeModal(); toast(`${item.name} ${type} 완료`);
         $('#logList').dataset.loaded = '';
-      } catch (e) { toast(e.message); btn.disabled = false; }
+      } catch (e) { toast(e.message); saveBtn.disabled = false; }
     };
-    m.querySelector('#mSave').onclick = save;
+    saveBtn.onclick = save;
     m.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
   }
+
+  /* ---------- 계정 ---------- */
+  function renderAccount() {
+    const names = Object.keys(sessions.all()).sort((a, b) => a.localeCompare(b, 'ko'));
+    $('#accStores').innerHTML = names.map(n => `
+      <div class="store-row">
+        <div class="nm">${esc(n)}</div>
+        ${n === S.store ? '<span class="now">사용 중</span>' : `<button class="btn btn-ghost" style="padding:7px 14px;font-size:14px" data-switch="${esc(n)}">전환</button>`}
+      </div>`).join('');
+    $$('#accStores [data-switch]').forEach(b => b.onclick = () => { switchStore(b.dataset.switch); toast(`'${b.dataset.switch}' 매장으로 바꿨어요`); });
+  }
+  $('#accOther').onclick = () => showLogin('');
+  $('#accLogout').onclick = () => logout(false);
+
+  $('#rnSave').onclick = async () => {
+    const newName = $('#rnName').value.trim(), code = $('#rnCode').value.trim();
+    if (!newName) return toast('새 매장이름을 입력해 주세요.');
+    if (!code) return toast('코드번호를 입력해 주세요.');
+    const btn = $('#rnSave'); btn.disabled = true;
+    try {
+      const old = S.store;
+      const r = await api('renameStore', { newName, code });
+      sessions.del(old); sessions.set(r.store, r.token);
+      S.store = r.store; S.token = r.token;
+      store.set('inv_current', r.store); store.set('inv_last_store', r.store);
+      $('#storeName').textContent = r.store;
+      $('#rnName').value = ''; $('#rnCode').value = '';
+      renderAccount(); toast(`'${r.store}'(으)로 이름을 바꿨어요`);
+    } catch (e) { toast(e.message); }
+    finally { btn.disabled = false; }
+  };
+
+  $('#ccSave').onclick = async () => {
+    const code = $('#ccOld').value.trim(), n1 = $('#ccNew').value.trim(), n2 = $('#ccNew2').value.trim();
+    if (!code) return toast('현재 코드번호를 입력해 주세요.');
+    if (n1.length < 4 || n1.length > 20) return toast('새 코드번호는 4~20자로 정해 주세요.');
+    if (n1 !== n2) return toast('새 코드번호가 서로 달라요.');
+    const btn = $('#ccSave'); btn.disabled = true;
+    try {
+      const r = await api('changeCode', { code, newCode: n1 });
+      sessions.set(r.store, r.token); S.token = r.token;
+      $('#ccOld').value = $('#ccNew').value = $('#ccNew2').value = '';
+      toast('코드번호를 바꿨어요');
+    } catch (e) { toast(e.message); }
+    finally { btn.disabled = false; }
+  };
 
   /* ---------- 품목 추가/수정 ---------- */
   $('#addBtn').onclick = () => openItemModal(null);
@@ -658,7 +792,7 @@
   if (API_URL.includes('여기에_배포_ID')) {
     $('#loginErr').textContent = '설정 필요: index.html 의 API_URL 에 Apps Script 주소를 넣어 주세요.';
   }
-  if (S.token && S.store) enterApp(); else logout(false);
+  if (S.token && S.store) enterApp(); else showLogin(store.get('inv_last_store') || '');
 })();
 </script>
 </body>
