@@ -139,7 +139,7 @@
 <section id="login">
   <form class="login-box" id="loginForm" autocomplete="on">
     <h1>재고관리</h1>
-    <p>매장이름과 코드번호로 로그인하세요.</p>
+    <p>매장이름과 코드번호로 로그인하세요.<br>처음이면 원하는 매장이름과 코드번호를 입력하면 새로 만들 수 있어요.</p>
     <label for="lStore">매장이름</label>
     <input id="lStore" name="store" autocomplete="username" required>
     <label for="lCode">코드번호</label>
@@ -248,7 +248,9 @@
       const out = await res.json();
       if (!out.ok) {
         if (out.error === 'AUTH') { logout(true); }
-        throw new Error(out.message || '오류가 발생했어요.');
+        const err = new Error(out.message || '오류가 발생했어요.');
+        err.data = out;
+        throw err;
       }
       return out;
     } catch (e) {
@@ -271,18 +273,52 @@
     e.preventDefault();
     $('#loginErr').textContent = '';
     $('#loginBtn').disabled = true;
+    const name = $('#lStore').value.trim(), code = $('#lCode').value.trim();
     try {
-      const r = await api('login', { store: $('#lStore').value.trim(), code: $('#lCode').value.trim() });
-      S.token = r.token; S.store = r.store;
-      store.set('inv_token', r.token); store.set('inv_store', r.store); store.set('inv_last_store', r.store);
-      $('#lCode').value = '';
-      enterApp();
+      loggedIn(await api('login', { store: name, code }));
     } catch (err) {
-      $('#loginErr').textContent = err.message;
+      if (err.data && err.data.notFound) openRegisterModal(name, code);
+      else $('#loginErr').textContent = err.message;
     } finally {
       $('#loginBtn').disabled = false;
     }
   });
+
+  function loggedIn(r) {
+    S.token = r.token; S.store = r.store;
+    store.set('inv_token', r.token); store.set('inv_store', r.store); store.set('inv_last_store', r.store);
+    $('#lCode').value = '';
+    $('#loginErr').textContent = '';
+    enterApp();
+  }
+
+  function openRegisterModal(name, code) {
+    const m = openModal(`
+      <h3>새 매장을 만들까요?</h3>
+      <div class="cur" style="line-height:1.6;margin-top:6px"><b style="color:var(--ink)">'${esc(name)}'</b> 매장은 아직 없어요.<br>
+        입력한 코드번호로 새 매장을 만들어요. 다음부터는 이 이름과 코드로 로그인하면 돼요.</div>
+      <label>코드번호 확인</label>
+      <input id="rCode" type="password" inputmode="numeric" placeholder="코드번호를 한 번 더 입력">
+      <div class="err" id="rErr"></div>
+      <div class="modal-foot">
+        <button class="btn btn-plain" data-close>취소</button>
+        <button class="btn btn-primary" id="rSave" style="margin:0">매장 만들기</button>
+      </div>`);
+    const inp = m.querySelector('#rCode');
+    setTimeout(() => inp.focus(), 50);
+    const save = async () => {
+      const err = m.querySelector('#rErr');
+      if (code.length < 4) { err.textContent = '코드번호는 4자 이상으로 정해 주세요. 취소하고 다시 입력해 주세요.'; return; }
+      if (inp.value.trim() !== code) { err.textContent = '코드번호가 서로 달라요.'; return; }
+      const btn = m.querySelector('#rSave'); btn.disabled = true;
+      try {
+        const r = await api('register', { store: name, code });
+        closeModal(); loggedIn(r); toast(`'${r.store}' 매장을 만들었어요`);
+      } catch (e) { err.textContent = e.message; btn.disabled = false; }
+    };
+    m.querySelector('#rSave').onclick = save;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+  }
 
   function logout(expired) {
     if (!expired && S.token) api('logout').catch(() => {});
